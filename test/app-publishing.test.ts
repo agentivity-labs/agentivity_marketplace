@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { type AppListed, type AppPublishingStore, type AppSubmission, approveAppSubmission, myApps, rejectAppSubmission, startAppUpload, submitApp, withdrawApp } from '../src/lib/apps/app-publishing.ts'
+import { type AppListed, type AppPublishingStore, type AppSubmission, appCatalogueForModerators, appSubmissionFiles, approveAppSubmission, myApps, rejectAppSubmission, startAppUpload, submitApp, withdrawApp } from '../src/lib/apps/app-publishing.ts'
 import type { Result } from '../src/lib/catalog.ts'
 import type { Publisher } from '../src/lib/publish-token.ts'
 import type { Author } from '../src/lib/publishing.ts'
@@ -63,6 +63,8 @@ function fakeStore() {
       return { uploadId, folder: `${personId}/${uploadId}`, uploads: names.map((name) => ({ name, uploadUrl: `https://storage.example/${personId}/${uploadId}/${name}` })) }
     },
     async readSent(folder) { return sent.get(folder) ?? new Map() },
+    async signedFiles(folder) { return [...(sent.get(folder) ?? new Map()).entries()].map(([name, bytes]) => ({ name, url: `https://signed.example/${folder}/${name}`, bytes: bytes.length })) },
+    async allApps() { return [...apps.values()] },
     async storeMedia(objectName, bytes) { stored.set(objectName, bytes) },
     publicUrlOf(objectName, version) { return `https://cdn.example/${objectName}?v=${version}` },
     async publishApp(row, media) {
@@ -146,6 +148,17 @@ describe('moderating the sheets of VibeApps', () => {
     assert.equal(media.length, 2)
     assert.match(String(media[0].url), /^https:\/\/cdn\.example\/momentum\//)
     assert.deepEqual(dataOf(await myApps(fake.store, person('p-labs'))).map((a: { id: string; online: unknown }) => [a.id, a.online]), [['momentum', { version: '1.0.0', status: 'published' }]])
+  })
+
+  it('shows the moderator the sheet as sent and its media at signed addresses, and lists the VibeApps of the catalogue', async () => {
+    const fake = fakeStore()
+    const { slot } = await sendSheet(fake, 'p-labs')
+    const read = dataOf(await appSubmissionFiles(fake.store, slot.uploadId))
+    assert.equal(read.sheet.id, 'momentum')
+    assert.deepEqual(read.files.map((f: { name: string }) => f.name).sort(), ['cover.png', 'home.png'])
+    assert.match(read.files[0].url, /^https:\/\/signed\.example\//)
+    dataOf(await approveAppSubmission(fake.store, slot.uploadId, 'Ops'))
+    assert.deepEqual(dataOf(await appCatalogueForModerators(fake.store)), [{ id: 'momentum', name: 'Momentum', version: '1.0.0', authorId: 'agentivity-labs', status: 'published' }])
   })
 
   it('refuses one with a reason, needs a higher version to send again, and withdraws a VibeApp', async () => {

@@ -52,6 +52,10 @@ export interface AppPublishingStore {
   createUploads(personId: string, names: string[]): Promise<{ uploadId: string; folder: string; uploads: { name: string; uploadUrl: string }[] }>
   /** The files sent to a folder, by their names. */
   readSent(folder: string): Promise<Map<string, Buffer>>
+  /** Addresses a moderator opens the files of a folder at for a while (the storage of the sendings is private). */
+  signedFiles(folder: string): Promise<{ name: string; url: string; bytes: number }[]>
+  /** Every VibeApp of the catalogue, published or withdrawn. */
+  allApps(): Promise<AppListed[]>
   /** Stores a media file where the catalogue serves it. */
   storeMedia(objectName: string, bytes: Buffer, mime: string): Promise<void>
   /** Where a stored media file is served. */
@@ -187,6 +191,28 @@ export async function appSubmissionsFor(store: AppPublishingStore, status: strin
   if (!['pending', 'approved', 'rejected', 'withdrawn'].includes(wanted)) return error(400, 'invalid_status', 'status is pending, approved, rejected or withdrawn.')
   const list = (await store.submissions({ status: wanted })).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
   return data(await Promise.all(list.map(async (s) => ({ ...view(s, await store.appListed(s.slug)), email: s.email, workspace: s.workspace, authorId: s.authorId, warnings: s.warnings }))))
+}
+
+/** What a moderator reads before deciding: the sheet as sent, and each of its files at an address that opens for a while. */
+export async function appSubmissionFiles(store: AppPublishingStore, id: string): Promise<Result> {
+  const submission = await store.submission(id)
+  if (!submission) return error(404, 'submission_not_found', 'There is no such sending.')
+  const sent = await store.readSent(submission.folder)
+  const sheet = sent.get(APP_MANIFEST)
+  let parsed: unknown = null
+  try {
+    parsed = sheet ? JSON.parse(sheet.toString('utf8')) : null
+  } catch {
+    parsed = null
+  }
+  const files = (await store.signedFiles(submission.folder)).filter((f) => f.name !== APP_MANIFEST)
+  return data({ sheet: parsed, files })
+}
+
+/** Every VibeApp of the catalogue, for moderators: published or withdrawn, by name. */
+export async function appCatalogueForModerators(store: AppPublishingStore): Promise<Result> {
+  const all = await store.allApps()
+  return data(all.sort((a, b) => a.name.localeCompare(b.name)).map((a) => ({ id: a.slug, name: a.name, version: a.version, authorId: a.authorId, status: a.status })))
 }
 
 /** Puts a sending in the catalogue: its media where the catalogue serves them, its row under its author's name. */

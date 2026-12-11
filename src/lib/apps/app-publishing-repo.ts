@@ -146,6 +146,21 @@ export const appPublishing: AppPublishingStore = {
     return files
   },
 
+  async signedFiles(folder) {
+    const listed = check(await supabase.storage.from(SENT).list(folder, { limit: 100 })) ?? []
+    const files = []
+    for (const entry of listed) {
+      const signed = check(await supabase.storage.from(SENT).createSignedUrl(`${folder}/${entry.name}`, 15 * 60))
+      if (signed) files.push({ name: entry.name, url: signed.signedUrl, bytes: Number(entry.metadata?.size ?? 0) })
+    }
+    return files
+  },
+
+  async allApps() {
+    const rows = check(await supabase.from('apps').select('slug, version, name, author_id, status'))
+    return (rows ?? []).map(toListed)
+  },
+
   async storeMedia(objectName, bytes, mime) {
     check(await supabase.storage.from(MEDIA).upload(objectName, bytes, { contentType: mime, upsert: true, cacheControl: '31536000' }))
   },
