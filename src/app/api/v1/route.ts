@@ -10,6 +10,9 @@ export async function GET() {
       template: '/api/v1/templates/{id}',
       templateFile: '/api/v1/templates/{id}/file',
       templateRoot: '/api/v1/templates/{id}/root',
+      // Apps: applications built with Agentivity, with their own code and page (not Templates).
+      apps: '/api/v1/apps',
+      app: '/api/v1/apps/{id}',
       // Publishing, from a workspace (a person's token from accounts_service).
       me: '/api/v1/me',
       myUploads: '/api/v1/me/uploads',
