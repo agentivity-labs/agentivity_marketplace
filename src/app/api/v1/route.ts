@@ -17,6 +17,8 @@ export async function GET() {
       me: '/api/v1/me',
       myUploads: '/api/v1/me/uploads',
       myTemplates: '/api/v1/me/templates',
+      myAppUploads: '/api/v1/me/apps/uploads',
+      myApps: '/api/v1/me/apps',
     },
   })
 }
