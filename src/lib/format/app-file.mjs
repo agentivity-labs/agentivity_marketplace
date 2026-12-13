@@ -65,7 +65,7 @@ export function deriveApp(manifest, media, { publicUrlOf }) {
     language: manifest.language,
     author_id: authorOf(manifest).id,
     code_url: manifest.links.code,
-    page_url: manifest.links.page,
+    page_url: manifest.links.page ?? null,
     demo_url: manifest.links.demo ?? null,
     code_license: manifest.codeLicense,
     sdk: manifest.sdk,

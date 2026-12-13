@@ -39,7 +39,7 @@ export type AppRow = {
   language: string
   author: { id: string; name: string; url: string | null; avatar_url: string | null; bio: string | null }
   code_url: string
-  page_url: string
+  page_url: string | null
   demo_url: string | null
   code_license: string
   sdk: Sdk

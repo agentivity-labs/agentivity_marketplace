@@ -1,7 +1,7 @@
 // COPY of agentivity_marketplace_content/scripts/lib/validate-app.mjs: the rules of a VibeApp's sheet, applied here to what a person sends from
 // their workspace. Change both together (test/format-copy.test.mjs in the content repo checks it).
 // The rules an App must follow before it is published. An App is not a Template: it is an application built with Agentivity, with its
-// own code and its own page, described by an `agentivity.app.json` beside its media. It may name the Template it is built on; it never
+// own code and, if it has one, its own page, described by an `agentivity.app.json` beside its media. It may name the Template it is built on; it never
 // carries one. Zero dependencies.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,7 +87,8 @@ export function validateApp(manifest, { readFile }) {
 
   // Where the App lives: any https address, the author's own repository and site included.
   if (!httpsUrl(manifest.links?.code)) problem('invalid_code_link', 'links.code is required: the https address of the code (any Git host).');
-  if (!httpsUrl(manifest.links?.page)) problem('invalid_page_link', 'links.page is required: the https address of the page of the App.');
+  // A page of its own is wished for, not required: without one, its sheet in the catalogue is its page.
+  if (manifest.links?.page !== undefined && manifest.links.page !== null && !httpsUrl(manifest.links.page)) problem('invalid_page_link', 'links.page, when given, must be an https address: the page of the App.');
   if (manifest.links?.demo !== undefined && manifest.links.demo !== null && !httpsUrl(manifest.links.demo)) problem('invalid_demo_link', 'links.demo, when given, must be an https address.');
 
   if (!LICENSE.test(manifest.codeLicense ?? '')) problem('invalid_code_license', 'codeLicense is required: the licence of the code, as an SPDX id such as MIT or Apache-2.0.');

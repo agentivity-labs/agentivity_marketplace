@@ -27,7 +27,7 @@ export type AppSubmission = {
   reason: string | null
   /** Where its files wait: app-submissions/<folder>/<name>. */
   folder: string
-  summary: { name: string; tagline: string | null; sdk: string; codeLicense: string; links: { code: string; page: string; demo: string | null }; template: string | null; media: number }
+  summary: { name: string; tagline: string | null; sdk: string; codeLicense: string; links: { code: string; page: string | null; demo: string | null }; template: string | null; media: number }
   warnings: string[]
   submittedAt: string
   reviewedAt: string | null
@@ -124,7 +124,7 @@ export async function submitApp(store: AppPublishingStore, publisher: Publisher,
     return error(409, 'template_not_online', `The Template "${template}" is not in the catalogue: publish it first, or send the sheet without it.`)
   }
 
-  const links = manifest.links as { code: string; page: string; demo?: string | null }
+  const links = manifest.links as { code: string; page?: string | null; demo?: string | null }
   const warnings: string[] = checked.warnings.map((w: { message: string }) => w.message)
   for (const [what, url] of [['code', links.code], ['page', links.page], ['demo', links.demo]] as const) {
     if (url && !(await store.linkAnswers(url))) warnings.push(`The ${what} link does not answer: ${url}`)
@@ -149,7 +149,7 @@ export async function submitApp(store: AppPublishingStore, publisher: Publisher,
       tagline: typeof manifest.tagline === 'string' ? manifest.tagline : null,
       sdk: String(manifest.sdk),
       codeLicense: String(manifest.codeLicense),
-      links: { code: links.code, page: links.page, demo: links.demo ?? null },
+      links: { code: links.code, page: links.page ?? null, demo: links.demo ?? null },
       template,
       media: checked.media.length,
     },
