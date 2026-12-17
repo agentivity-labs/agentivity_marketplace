@@ -1,7 +1,7 @@
 # agentivity_marketplace
 
 Read-only REST API of the Agentivity marketplace: the **Templates**. A Template is one use case in one file (the main team or
-workflow, everything it calls, seed rows, a cover picture), made in the Studio and published from `agentivity_marketplace_content`
+workflow, everything it calls, seed rows, a cover picture), made in the Studio and published from a workspace
 into Supabase. Consumed by the Studio and by the public site (Synergi).
 
 The format and this contract are described in `agentivity_service/.. /delivery/features/templates/template-format.md` (sections 2
