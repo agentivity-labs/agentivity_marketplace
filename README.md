@@ -5,8 +5,7 @@ workflow, everything it calls, seed rows, a cover picture), made in the Studio a
 into Supabase. Consumed by the Studio and by the public site (Synergi).
 
 The format and this contract are described in `agentivity_service/.. /delivery/features/templates/template-format.md` (sections 2
-and 10). People publish from their hosted workspace (see "Publishing" below); the founder can still publish with a script
-(`agentivity_marketplace_content/scripts/publish.mjs`).
+and 10). People publish from their hosted workspace only (see "Publishing" below).
 
 ## API (v1)
 
