@@ -102,6 +102,17 @@ describe('sending the sheet of a VibeApp', () => {
     assert.ok(escaping.kind === 'error' && escaping.code === 'invalid_file_name')
   })
 
+  it('counts the portraits of its team apart: a full sheet with a team of 13 is sent, 16 media and more are not', async () => {
+    const fake = fakeStore()
+    const media = ['agentivity.app.json', 'cover.png', ...Array.from({ length: 14 }, (_, i) => `screen-${i}.png`)]
+    const team = Array.from({ length: 13 }, (_, i) => `team-agent-${i}.webp`)
+    assert.equal(dataOf(await startAppUpload(fake.store, person('p-labs'), { files: [...media, ...team] })).uploads.length, 29)
+    const tooMany = await startAppUpload(fake.store, person('p-labs'), { files: [...media, 'one-more.png'] })
+    assert.ok(tooMany.kind === 'error' && tooMany.code === 'too_many_files')
+    const tooBig = await startAppUpload(fake.store, person('p-labs'), { files: ['agentivity.app.json', ...Array.from({ length: 61 }, (_, i) => `team-${i}.webp`)] })
+    assert.ok(tooBig.kind === 'error' && tooBig.code === 'too_many_files')
+  })
+
   it('waits for a moderator, under the name of who sent it, even when they are trusted', async () => {
     const fake = fakeStore()
     const { result } = await sendSheet(fake, 'p-labs')

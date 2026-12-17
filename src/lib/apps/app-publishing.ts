@@ -4,7 +4,7 @@
 // rows. Written against a small interface so it can be tested without Supabase; each call answers with a plain Result.
 import type { Result } from '../catalog.ts'
 import { deriveApp } from '../format/app-file.mjs'
-import { APP_MANIFEST, mapReader, validateApp } from '../format/validate-app.mjs'
+import { APP_LIMITS, APP_MANIFEST, mapReader, validateApp } from '../format/validate-app.mjs'
 import type { Publisher } from '../publish-token.ts'
 import { newerVersion, type Author } from '../publishing.ts'
 
@@ -12,6 +12,10 @@ import { newerVersion, type Author } from '../publishing.ts'
 export const FIRST_PUBLISHER = 'agentivity-labs'
 
 export const MAX_FILES = 16
+
+/** The portraits of its team (team-<name>.<ext>, as the workspace names them) have their own budget: one per agent shown. */
+export const MAX_TEAM_FILES = APP_LIMITS.maxTeamMembers
+const isPortrait = (name: string) => name.startsWith('team-')
 
 export type AppSubmissionStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn'
 
@@ -75,7 +79,8 @@ const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 export async function startAppUpload(store: AppPublishingStore, publisher: Publisher, body: { files?: unknown }): Promise<Result> {
   const names = Array.isArray(body.files) ? body.files.filter((n): n is string => typeof n === 'string') : []
   if (!names.includes(APP_MANIFEST)) return error(400, 'manifest_required', `Send the sheet as ${APP_MANIFEST}, with the media it names.`)
-  if (names.length > MAX_FILES) return error(400, 'too_many_files', `${MAX_FILES} files at most: the sheet and its media.`)
+  if (names.filter((n) => !isPortrait(n)).length > MAX_FILES) return error(400, 'too_many_files', `${MAX_FILES} files at most: the sheet and its media.`)
+  if (names.filter(isPortrait).length > MAX_TEAM_FILES) return error(400, 'too_many_files', `${MAX_TEAM_FILES} portraits at most for its team.`)
   const wrong = names.find((n) => !FILE_NAME.test(n) || n.includes('..'))
   if (wrong !== undefined) return error(400, 'invalid_file_name', `"${wrong}" is not a file name this accepts: letters, digits, dots, dashes and underscores.`)
   if (new Set(names).size !== names.length) return error(400, 'duplicate_file_name', 'Each file needs its own name.')
