@@ -237,7 +237,8 @@ export async function approveAppSubmission(store: AppPublishingStore, id: string
   if (!checked.ok) return error(409, 'submission_not_valid', checked.problems.map((p: { message: string }) => p.message).join(' '))
 
   const app = deriveApp(manifest, checked.media, { publicUrlOf: (name: string, version: string) => store.publicUrlOf(name, version), team: checked.team })
-  for (const upload of app.uploads) await store.storeMedia(upload.objectName, upload.bytes, upload.mime)
+  // All at once: a sheet with its team is 30 files and more, one after the other kept the moderator waiting.
+  await Promise.all(app.uploads.map((upload) => store.storeMedia(upload.objectName, upload.bytes, upload.mime)))
   const listed = await store.appListed(submission.slug)
   await store.publishApp({ ...app.row, author_id: owner.author.id, published_at: listed ? undefined : now.toISOString() }, app.mediaRows)
   await store.updateSubmission(id, { status: 'approved', reason: null, reviewedAt: now.toISOString(), reviewedBy: reviewer })
