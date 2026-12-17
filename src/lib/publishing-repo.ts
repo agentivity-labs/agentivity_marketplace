@@ -1,4 +1,4 @@
-// Publishing as Supabase holds it (see agentivity_marketplace_content/migrations/2026-11-template-publishing.sql). Server-only: the
+// Publishing as Supabase holds it (see migrations/2026-11-template-publishing.sql). Server-only: the
 // service_role key (supabase.ts). The files sent wait in the private bucket template-submissions; covers go to template-covers.
 import { createHash, randomUUID } from 'node:crypto'
 import type { Author, Listed, PublishingStore, Submission } from './publishing.ts'

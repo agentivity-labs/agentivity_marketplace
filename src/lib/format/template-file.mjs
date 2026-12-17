@@ -1,5 +1,3 @@
-// COPY of agentivity_marketplace_content/scripts/lib/template-file.mjs: the rules the founder's publishing script applies, applied here to
-// what a person publishes from their workspace. Change both together (test/format-copy.test.mjs in the content repo checks it).
 // What the scripts know about a Template file (see agentivity_service/.. /templates/template-format.md): reading its entities,
 // following their references, and deriving what the marketplace stores next to the file. Zero dependencies.
 import { createHash } from 'node:crypto';

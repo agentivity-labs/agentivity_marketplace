@@ -1,5 +1,3 @@
-// COPY of agentivity_marketplace_content/scripts/lib/validate-app.mjs: the rules of a VibeApp's sheet, applied here to what a person sends from
-// their workspace. Change both together (test/format-copy.test.mjs in the content repo checks it).
 // The rules an App must follow before it is published. An App is not a Template: it is an application built with Agentivity, with its
 // own code and, if it has one, its own page, described by an `agentivity.app.json` beside its media. It may name the Template it is built on; it never
 // carries one. Zero dependencies.

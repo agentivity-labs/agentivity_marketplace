@@ -1,5 +1,3 @@
-// COPY of agentivity_marketplace_content/scripts/lib/app-media.mjs: the rules of a VibeApp's sheet, applied here to what a person sends from
-// their workspace. Change both together (test/format-copy.test.mjs in the content repo checks it).
 // What a media file of an App is: its format, its size in pixels and, for a video, how long it lasts. Read from the bytes themselves
 // (the headers of PNG, JPEG, WebP and GIF; the boxes of an MP4), so a picture cannot claim a ratio it does not have. Zero dependencies.
 

@@ -66,8 +66,9 @@ Moderation, for Ops (server to server, `Authorization: Bearer <MARKETPLACE_ADMIN
 | `POST /api/v1/admin/templates/{id}/withdraw` | Takes any Template out of the catalogue. |
 | `PUT /api/v1/admin/authors/{id}/owner` | `{ personId }`: gives an author name to a person (Agentivity Labs to its founder). |
 
-The rules a file must follow are a copy of `agentivity_marketplace_content/scripts/lib` (`src/lib/format/`); a test there checks the
-copy. The tables are created by `agentivity_marketplace_content/migrations/2026-11-template-publishing.sql` (run it first).
+The rules a file must follow are in `src/lib/format/` (Templates and VibeApps); `npm run validate [folder]` checks the Template
+files of a folder against them (default `../agentivity_templates`). The tables are created by
+`migrations/2026-11-template-publishing.sql` (run it first).
 
 ## Setup
 
@@ -78,7 +79,8 @@ npm run dev
 npm test               # the filters, the shapes of the answers, the errors (no database needed)
 ```
 
-The tables and the `template-covers` storage bucket are created by `agentivity_marketplace_content/migrations/2026-10-templates.sql`
+The Supabase migrations are in `migrations/`, run by hand in the SQL Editor. The tables and the `template-covers` storage bucket are
+created by `migrations/2026-10-templates.sql`
 (run it in the Supabase SQL Editor **before** deploying this version: it reads the new columns).
 
 ## Deploying

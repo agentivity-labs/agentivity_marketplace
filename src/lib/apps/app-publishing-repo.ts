@@ -1,4 +1,4 @@
-// The sending of VibeApps as Supabase holds it (agentivity_marketplace_content/migrations/2026-12-apps.sql). Server-only: the
+// The sending of VibeApps as Supabase holds it (migrations/2026-12-apps.sql). Server-only: the
 // service_role key (supabase.ts). The files sent wait in the private bucket app-submissions; the media go to app-media.
 import { randomUUID } from 'node:crypto'
 import { publishing } from '../publishing-repo.ts'

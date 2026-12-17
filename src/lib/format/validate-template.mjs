@@ -1,5 +1,3 @@
-// COPY of agentivity_marketplace_content/scripts/lib/validate-template.mjs: the rules the founder's publishing script applies, applied here to
-// what a person publishes from their workspace. Change both together (test/format-copy.test.mjs in the content repo checks it).
 // The rules a Template must follow before it is published (section 7 of template-format.md): the same rules as the platform's export
 // and import. A Template that breaks one is refused with a list of what to fix. Zero dependencies.
 import { ENTITY_KINDS, LANGUAGES, ROOT_KINDS, authorSlug, entryOf, isComputed, readDataUri, referencesOf, resolveReference } from './template-file.mjs';

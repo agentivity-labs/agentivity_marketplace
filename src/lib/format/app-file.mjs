@@ -1,5 +1,3 @@
-// COPY of agentivity_marketplace_content/scripts/lib/app-file.mjs: the rules of a VibeApp's sheet, applied here to what a person sends from
-// their workspace. Change both together (test/format-copy.test.mjs in the content repo checks it).
 // What the marketplace keeps of an App, from its validated manifest and its media: the row of public.apps, the rows of
 // public.app_media, and the files to upload to the bucket app-media. Pure: the script does the writing. Zero dependencies.
 import { createHash } from 'node:crypto';
