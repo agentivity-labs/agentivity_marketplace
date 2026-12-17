@@ -132,3 +132,21 @@ describe('GET /apps/{id}', () => {
     assert.equal(only.cover?.imageUrl, 'https://cdn.example/c.png')
   })
 })
+
+describe('the team of an App', () => {
+  it('is served on its card: how many, how they are called, who leads it, each member with a portrait; null without one', async () => {
+    const team = { count: 13, noun: null, members: [{ name: 'Copilot', role: 'Answers you.', lead: true, imageUrl: 'https://cdn.example/c.png' }, { name: 'Scanner', role: null, imageUrl: null }] }
+    const body = (await respond(await getApp(fakeCatalog([app('market-copilot', { team })]), 'market-copilot')).json()) as { data: { team: unknown } }
+    assert.deepEqual(body.data.team, {
+      count: 13,
+      noun: 'agents',
+      lead: 'Copilot',
+      members: [
+        { name: 'Copilot', role: 'Answers you.', imageUrl: 'https://cdn.example/c.png' },
+        { name: 'Scanner', role: null, imageUrl: null },
+      ],
+    })
+    const none = (await respond(await listApps(fakeCatalog(), new URLSearchParams(''))).json()) as { data: { team: unknown }[] }
+    assert.equal(none.data[0].team, null)
+  })
+})

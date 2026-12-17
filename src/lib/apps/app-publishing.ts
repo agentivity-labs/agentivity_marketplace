@@ -27,7 +27,7 @@ export type AppSubmission = {
   reason: string | null
   /** Where its files wait: app-submissions/<folder>/<name>. */
   folder: string
-  summary: { name: string; tagline: string | null; sdk: string; codeLicense: string; links: { code: string; page: string | null; demo: string | null }; template: string | null; media: number }
+  summary: { name: string; tagline: string | null; sdk: string; codeLicense: string; links: { code: string; page: string | null; demo: string | null }; template: string | null; media: number; team?: number | null }
   warnings: string[]
   submittedAt: string
   reviewedAt: string | null
@@ -152,6 +152,7 @@ export async function submitApp(store: AppPublishingStore, publisher: Publisher,
       links: { code: links.code, page: links.page ?? null, demo: links.demo ?? null },
       template,
       media: checked.media.length,
+      team: checked.team ? checked.team.count : null,
     },
     warnings,
     submittedAt: now.toISOString(),
@@ -230,7 +231,7 @@ export async function approveAppSubmission(store: AppPublishingStore, id: string
   const checked = validateApp(manifest, { readFile: mapReader(files) })
   if (!checked.ok) return error(409, 'submission_not_valid', checked.problems.map((p: { message: string }) => p.message).join(' '))
 
-  const app = deriveApp(manifest, checked.media, { publicUrlOf: (name: string, version: string) => store.publicUrlOf(name, version) })
+  const app = deriveApp(manifest, checked.media, { publicUrlOf: (name: string, version: string) => store.publicUrlOf(name, version), team: checked.team })
   for (const upload of app.uploads) await store.storeMedia(upload.objectName, upload.bytes, upload.mime)
   const listed = await store.appListed(submission.slug)
   await store.publishApp({ ...app.row, author_id: owner.author.id, published_at: listed ? undefined : now.toISOString() }, app.mediaRows)

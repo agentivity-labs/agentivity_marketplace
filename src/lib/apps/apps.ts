@@ -12,7 +12,7 @@ export type Sdk = (typeof SDKS)[number]
 
 /** The columns a list or a detail needs. Never `manifest`: the media come from their own rows. */
 export const APP_COLUMNS =
-  'id, slug, version, name, tagline, description, tags, language, author:authors(id, name, url, avatar_url, bio), code_url, page_url, demo_url, code_license, sdk, template_slug, published_at, created_at, updated_at, media:app_media(kind, ratio, format, url, alt, bytes, width, height, duration_s, poster_url, sort)'
+  'id, slug, version, name, tagline, description, tags, language, author:authors(id, name, url, avatar_url, bio), code_url, page_url, demo_url, code_license, sdk, template_slug, published_at, created_at, updated_at, media:app_media(kind, ratio, format, url, alt, bytes, width, height, duration_s, poster_url, sort), team:manifest->team'
 
 export type AppMediaRow = {
   kind: 'cover' | 'promo' | 'screenshot'
@@ -48,6 +48,19 @@ export type AppRow = {
   created_at: string
   updated_at: string
   media: AppMediaRow[]
+  /** The team of agents it runs, as published with it (manifest.team); null for an App sent without one. */
+  team?: AppTeam | null
+}
+
+export type AppTeamMember = { name: string; role: string | null; lead?: boolean; imageUrl: string | null }
+export type AppTeam = { count: number; noun: string | null; members: AppTeamMember[] }
+
+/** Its team as a card shows it: how many and how they are called, who leads it (if one does), each member with its portrait. */
+export function teamOf(team: AppTeam | null | undefined) {
+  if (!team || !Array.isArray(team.members) || team.members.length === 0) return null
+  const members = team.members.map((m) => ({ name: m.name, role: m.role ?? null, imageUrl: m.imageUrl ?? null }))
+  const lead = team.members.find((m) => m.lead)
+  return { count: team.count, noun: team.noun ?? 'agents', lead: lead ? lead.name : null, members }
 }
 
 /** The Template an App is built on, as the App's page needs it: enough for a link and a card. */
@@ -166,6 +179,7 @@ export function toAppSummary(row: AppRow) {
     cover: media.cover,
     // A card plays the 16:9 promo (else the first there is) when the pointer is on it.
     preview: media.promo.find((p) => p.ratio === '16:9') ?? media.promo[0] ?? null,
+    team: teamOf(row.team),
     publishedAt: row.published_at ?? row.created_at,
     updatedAt: row.updated_at,
   }

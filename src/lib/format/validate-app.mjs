@@ -27,6 +27,9 @@ export const APP_LIMITS = {
   imageBytes: 2 * 1024 * 1024,
   maxScreenshots: 8,
   maxTags: 12,
+  maxTeamMembers: 60,
+  teamNameChars: 60,
+  teamRoleChars: 140,
   coverMinWidth: 1200,
   promoMinSide: 720,
 };
@@ -52,8 +55,9 @@ function httpsUrl(value) {
 /**
  * Checks the manifest of an App and its media, read by `readFile(name)` (the bytes of a file named in the manifest, or undefined):
  * a folder on disk (folderReader) or the files sent with it (mapReader).
- * @returns {{ ok: boolean, problems: {code: string, message: string}[], warnings: {code: string, message: string}[], media: object[] }}
- *   `media` lists every file with what its bytes say, ready to upload when `ok`.
+ * @returns {{ ok: boolean, problems: {code: string, message: string}[], warnings: {code: string, message: string}[], media: object[], team: { count: number, noun: string | null, members: object[] } | null }}
+ *   `media` lists every file with what its bytes say, ready to upload when `ok`; `team` is the team of agents the App runs, each
+ *   member's portrait read as the media are (null when the sheet names none).
  */
 export function validateApp(manifest, { readFile }) {
   const problems = [];
@@ -172,5 +176,36 @@ export function validateApp(manifest, { readFile }) {
     media.push({ kind: 'screenshot', ratio: null, alt: text(shot.alt) ?? null, sort: index, ...file });
   });
 
-  return { ok: problems.length === 0, problems, warnings, media };
+  // The team of agents the App runs, sent from the workspace with it: how many, each one's name, a line on what it does and its
+  // portrait. Optional: an App without one is shown without it.
+  let team = null;
+  if (manifest.team !== undefined && manifest.team !== null) {
+    const t = manifest.team;
+    const members = isObject(t) && Array.isArray(t.members) ? t.members : null;
+    if (!members || members.length === 0) problem('invalid_team', 'team, when given, is { count, members: [{ name, role, image }] } with at least one member.');
+    else if (members.length > APP_LIMITS.maxTeamMembers) problem('invalid_team', `team.members: ${APP_LIMITS.maxTeamMembers} at most.`);
+    else {
+      if (!Number.isInteger(t.count) || t.count < members.length || t.count > 1000) problem('invalid_team_count', 'team.count is the number of agents of the team, at least as many as its members listed.');
+      if (t.noun !== undefined && t.noun !== null && (!text(t.noun) || t.noun.length > 24)) problem('invalid_team_noun', 'team.noun, when given, is how its agents are called, such as "coaches" (24 characters at most).');
+      const listed = [];
+      members.forEach((member, index) => {
+        const role = `team.members[${index}]`;
+        if (!isObject(member) || !text(member.name) || member.name.length > APP_LIMITS.teamNameChars) {
+          problem('invalid_team_member', `${role}.name is required, ${APP_LIMITS.teamNameChars} characters at most.`);
+          return;
+        }
+        if (member.role !== undefined && member.role !== null && (!text(member.role) || member.role.length > APP_LIMITS.teamRoleChars)) {
+          problem('invalid_team_member', `${role}.role is one line on what it does, ${APP_LIMITS.teamRoleChars} characters at most.`);
+        }
+        const image = member.image ? read(`${role}.image`, member.image, ['png', 'jpeg', 'webp']) : undefined;
+        if (image && Math.abs(image.width - image.height) > Math.max(image.width, image.height) * 0.05) warn('portrait_not_square', `${role}: "${image.name}" is ${image.width}×${image.height}: a portrait is shown in a circle, square fits best.`);
+        if (!member.image) warn('no_portrait', `${role}: "${member.name}" has no portrait.`);
+        listed.push({ name: member.name.trim(), role: text(member.role) ?? null, lead: member.lead === true, image: image ?? null });
+      });
+      if (listed.filter((m) => m.lead).length > 1) problem('invalid_team_lead', 'team: one member at most leads it.');
+      team = { count: t.count, noun: text(t.noun) ?? null, members: listed };
+    }
+  }
+
+  return { ok: problems.length === 0, problems, warnings, media, team };
 }

@@ -175,3 +175,43 @@ describe('what the marketplace keeps of an App', () => {
     assert.equal(objectNameOf('momentum', 'docs\\App\\Cover Final.PNG'), 'momentum/docs-app-cover-final.png');
   });
 });
+
+describe('the team of an App', () => {
+  const team = {
+    count: 5,
+    noun: 'coaches',
+    members: [
+      { name: 'Head Coach', role: 'Leads the plan.', lead: true, image: 'team/head.png' },
+      { name: 'Nutritionist', role: 'Plans the meals.', image: 'team/food.png' },
+    ],
+  };
+  const folder = () => folderWith({
+    'media/cover.png': png(1200, 800),
+    'media/home.png': png(780, 1688),
+    'team/head.png': png(512, 512),
+    'team/food.png': png(512, 300),
+  });
+  const sheet = (t) => manifest({ media: { cover: { file: 'media/cover.png', alt: 'The app' }, screenshots: [{ file: 'media/home.png', alt: 'Home' }] }, team: t });
+
+  it('travels with its portraits, read as the media are, and is stored at their addresses', () => {
+    const checked = validateApp(sheet(team), { readFile: folderReader(folder()) });
+    assert.ok(checked.ok, JSON.stringify(checked.problems));
+    assert.ok(checked.warnings.some((w) => w.code === 'portrait_not_square'));
+    const app = deriveApp(sheet(team), checked.media, { publicUrlOf: (name, v) => `https://cdn.example/${name}?v=${v}`, team: checked.team });
+
+    assert.deepEqual(app.row.manifest.team.members.map((m) => [m.name, m.lead]), [['Head Coach', true], ['Nutritionist', false]]);
+    assert.match(app.row.manifest.team.members[0].imageUrl, /^https:\/\/cdn\.example\/momentum\/team-head\.png\?v=/);
+    assert.equal(app.row.manifest.team.count, 5);
+    assert.ok(app.uploads.some((u) => u.objectName === 'momentum/team-food.png'));
+    assert.ok(!JSON.stringify(app.row.manifest.team).includes('team/head.png'), 'no file name of the author');
+  });
+
+  it('is refused when it lists none, counts fewer than it lists, or a portrait is not one of its files', () => {
+    const codes = (t) => validateApp(sheet(t), { readFile: folderReader(folder()) }).problems.map((p) => p.code);
+    assert.ok(codes({ count: 1, members: [] }).includes('invalid_team'));
+    assert.ok(codes({ ...team, count: 1 }).includes('invalid_team_count'));
+    assert.ok(codes({ ...team, members: [{ name: 'Ghost', image: 'team/ghost.png' }] }).includes('missing_media_file'));
+    assert.ok(codes({ ...team, members: team.members.map((m) => ({ ...m, lead: true })) }).includes('invalid_team_lead'));
+    assert.equal(validateApp(sheet(undefined), { readFile: folderReader(folder()) }).team, null);
+  });
+});

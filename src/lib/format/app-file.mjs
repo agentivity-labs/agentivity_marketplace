@@ -13,10 +13,13 @@ export function objectNameOf(appId, fileName) {
 }
 
 /**
+ * @param {object} manifest
+ * @param {object[]} media
+ * @param {{ publicUrlOf: (objectName: string, version: string) => string, team?: { count: number, noun: string | null, members: object[] } | null }} options
  * The uploads, rows and public URLs of an App. `publicUrlOf(objectName, version)` says where a stored file is served (the script
  * knows the Supabase address); a file's version is the start of its hash, so a changed file is fetched again by browsers.
  */
-export function deriveApp(manifest, media, { publicUrlOf }) {
+export function deriveApp(manifest, media, { publicUrlOf, team = null }) {
   const files = new Map(); // objectName -> upload
   const urlOf = (file) => {
     const objectName = objectNameOf(manifest.id, file.name);
@@ -48,6 +51,14 @@ export function deriveApp(manifest, media, { publicUrlOf }) {
       promo: mediaRows.filter((r) => r.kind === 'promo').map(({ ratio, format, url, width, height, duration_s, poster_url }) => ({ ratio, format, url, width, height, durationS: duration_s, posterUrl: poster_url })),
       screenshots: mediaRows.filter((r) => r.kind === 'screenshot').map(({ url, alt, width, height }) => ({ url, alt, width, height })),
     },
+    // Its team as the catalogue serves it: each portrait at its stored address, stored like the other media.
+    team: team
+      ? {
+          count: team.count,
+          noun: team.noun,
+          members: team.members.map((m) => ({ name: m.name, role: m.role, lead: m.lead, imageUrl: m.image ? urlOf(m.image) : null })),
+        }
+      : null,
   };
   const mediaHash = [...files.values()].map((f) => `${f.objectName}:${f.hash}`).sort().join('|');
   const { media: _media, ...described } = manifest;
